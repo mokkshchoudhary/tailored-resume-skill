@@ -69,11 +69,32 @@ Read the job description, then pick what in the profile matches it. Then read `r
 - **Length:** follow the country row; aim for one full page unless that row says two. Go beyond one page only when the profile has enough relevant material to fill the extra page with substance. Never more than the row's `maxPages`. Never pad, repeat a claim, or shrink fonts or margins to fit.
 - **Leave out** personal data that does not belong on a resume: photo, date of birth, age, marital status, gender, religion, national ID numbers. The one exception is the Gulf details line (nationality, visa status, notice period) in `references/country-formats.md`.
 
-### 4. Write the content file
+### 4. Use your own judgement, then revise
+
+The profile is the source of facts, not a script. Copying its bullets in order gives a dull resume. You decide what goes on the page, and you take the time to think it through: a better resume is worth more tokens.
+
+Decide, for this job:
+
+- **Which facts earn a place.** For every candidate bullet ask: would the hiring manager for this job care? Does it prove something no other bullet proves? Drop the ones that don't, even if the profile offers them.
+- **How many bullets each project or role gets.** The profile's counts are ceilings unless it says exact. A project that matters for this job may get 3 bullets; one that is there for breadth may get 1. Never pad a project to match the others.
+- **The order.** Strongest result first in every role and project, judged for this job.
+- **The wording.** Combine two thin facts into one strong bullet, split an overloaded one, and use the job's words where true. Facts, numbers, names, dates and hedges stay exactly as the profile states them.
+- **Where the profile's suggestions are wrong for this job.** If its suggested projects or summary fit this job badly, pick better ones from the profile and say why in your final note.
+
+Then review the draft once as the recruiter for this job would, before you write the file:
+
+1. Read only the summary and the first bullet of each section. Does that alone make the case for this job? If not, reorder or rewrite.
+2. Find the weakest bullet on the page. Replace it with a stronger fact from the profile, or cut it.
+3. Check every bullet against `references/bullet-writing.md`: strong verb, concrete what and how, the best evidence the profile has.
+4. Check nothing claims more than the profile says.
+
+Fix what the review finds, then go on.
+
+### 5. Write the content file
 
 Write `resume.json` in the shape of `references/resume.schema.json`. The summary and every bullet carry `evidence`: one or more quotes copied word for word from the profile that support the claim. Every number in a bullet must appear in that bullet's evidence quotes. `examples/resume.json` shows a complete one.
 
-### 5. Build
+### 6. Build
 
 **If you can run Python** (it may be `python`, `python3` or `py -3`):
 
@@ -89,7 +110,7 @@ It also warns when a one-page resume leaves much of the page empty. Then use mor
 
 **If you cannot run code:** write `resume.tex` by hand, following `references/resume-format.md` exactly, then work through the checklist at the end of that file before you deliver.
 
-### 6. Deliver
+### 7. Deliver
 
 - Give the PDF if one was built. Otherwise give `resume.tex` with these steps: open overleaf.com (a free account works), choose New Project, then Upload Project, select `resume.tex`, and download the PDF it compiles.
 - Then a short note: which format you used and why (the company's home country, from your search), what you emphasised for this job, which job requirements the profile does not support (so they can add them to the profile if they are true), and any `TBD` that would strengthen the resume.
