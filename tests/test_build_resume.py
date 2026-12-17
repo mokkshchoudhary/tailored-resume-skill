@@ -52,9 +52,9 @@ class ResumeBuildTests(unittest.TestCase):
             result = subprocess.run([py(), str(SCRIPT), str(EXAMPLE / "resume.json"), "--profile", str(EXAMPLE / "profile.md"), "--out", str(out), "--no-pdf"], capture_output=True, text=True)
             tex = (out / "resume.tex").read_text(encoding="utf-8")
             self.assertLess(tex.index(r"\section{Summary}"), tex.index(r"\section{Education}"))
-            self.assertLess(tex.index(r"\section{Education}"), tex.index(r"\section{Experience}"))
+            self.assertLess(tex.index(r"\section{Skills}"), tex.index(r"\section{Experience}"))
+            self.assertLess(tex.index(r"\section{Projects}"), tex.index(r"\section{Education}"))
             self.assertLess(tex.index(r"\section{Experience}"), tex.index(r"\section{Projects}"))
-            self.assertLess(tex.index(r"\section{Projects}"), tex.index(r"\section{Skills}"))
             self.assertIn("jordan.lee@example.com", tex)
             self.assertNotIn("Kafka", tex)
             self.assertNotIn("Go", tex)
@@ -103,6 +103,41 @@ class ResumeBuildTests(unittest.TestCase):
         result = run_build(data)
         self.assertEqual(result.returncode, 1)
         self.assertGreaterEqual(len([x for x in result.stderr.splitlines() if x[:1].isdigit()]), 2)
+
+    def test_experience_first_order_and_highlight(self):
+        data = json.loads(json.dumps(self.data)); data["sectionOrder"] = ["Education", "Experience", "Projects", "Skills"]; data["paper"] = "a4"
+        role = data["experience"][0]; role["highlight"] = {"title": "Flagship project", "bullets": [role["bullets"][0]]}
+        result = run_build(data)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        tex = build_resume.build_canonical_latex(data)
+        self.assertLess(tex.index(r"\section{Education}"), tex.index(r"\section{Experience}"))
+        self.assertIn("[a4paper,11pt]", tex)
+        self.assertIn(r"\textbf{Flagship project}", tex)
+        bad = json.loads(json.dumps(data)); bad["sectionOrder"] = ["Skills", "Skills", "Projects", "Education"]
+        self.assertIn("sectionOrder", run_build(bad).stderr)
+        bad = json.loads(json.dumps(data)); bad["experience"][0]["highlight"]["bullets"][0]["text"] += " for 999 users"
+        self.assertIn("highlight.bullets[0].text", run_build(bad).stderr)
+
+    def test_details_line_and_page_limit(self):
+        data = json.loads(json.dumps(self.data)); data["candidate"]["details"] = "Location: Austin, TX"; data["maxPages"] = 3
+        result = run_build(data)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(r"\small Location: Austin, TX", build_resume.build_canonical_latex(data))
+        bad = json.loads(json.dumps(data)); bad["candidate"]["details"] = "Nationality: Martian"
+        self.assertIn("candidate.details[0]: must appear in profile", run_build(bad).stderr)
+        bad = json.loads(json.dumps(data)); bad["maxPages"] = 4
+        self.assertIn("maxPages", run_build(bad).stderr)
+
+    def test_empty_education_name_rejected(self):
+        data = json.loads(json.dumps(self.data)); data["education"][0]["institution"] = ""
+        self.assertIn("education[0].institution: must not be empty", run_build(data).stderr)
+
+    def test_quality_warnings(self):
+        data = json.loads(json.dumps(self.data))
+        for e in data["experience"]:
+            for b in e["bullets"]: b["text"] = "Worked on " + b["text"]
+        warns = build_resume.quality_warnings(data)
+        self.assertTrue(any("weak verb" in w for w in warns))
 
     def test_formatting_helpers(self):
         self.assertEqual(build_resume.escape_latex(r"\ # $ % & _ { } ^ ~"), r"\textbackslash{} \# \$ \% \& \_ \{ \} \textasciicircum{} \textasciitilde{}")

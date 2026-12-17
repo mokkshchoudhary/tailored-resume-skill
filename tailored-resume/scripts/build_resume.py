@@ -40,6 +40,7 @@ MONTH_NAMES = {
     "october": "Oct", "oct": "Oct", "november": "Nov", "nov": "Nov",
     "december": "Dec", "dec": "Dec",
 }
+SECTIONS = ("Skills", "Experience", "Projects", "Education")  # Summary is always first; these follow in sectionOrder
 SMART_DOUBLE = str.maketrans({"“": '"', "”": '"', "„": '"', "‟": '"'})
 SMART_SINGLE = str.maketrans({"‘": "'", "’": "'", "‚": "'", "‛": "'"})
 
@@ -137,12 +138,14 @@ def render_header(candidate):
     left = [f"\\textbf{{\\Large {escape_latex(candidate.get('name', ''))}}}", escape_latex(candidate.get("location", "")), latex_link(web_target(linkedin), link_label(linkedin)) if linkedin else ""]
     right = [latex_link(f"mailto:{email}", email) if email else "", latex_link(f"tel:{re.sub(r'[^\d+]', '', phone)}", phone) if phone else "", latex_link(web_target(website), link_label(website)) if website else ""]
     rows = [f"  {l} & {right[i]} \\\\" for i, l in enumerate(left)]
-    return "\n".join([r"\begin{tabular*}{\textwidth}{l@{\extracolsep{\fill}}r}"] + rows + [r"\end{tabular*}"])
+    details = str(candidate.get("details", "")).strip()
+    return "\n".join([r"\begin{tabular*}{\textwidth}{l@{\extracolsep{\fill}}r}"] + rows + [r"\end{tabular*}"] + ([f"\\par\\vspace{{2pt}}{{\\small {escape_latex(details)}}}"] if details else []))
 
 
-def render_bullets(items):
+def render_bullets(items, title=""):
     bullets = [normalize_bullet(x) for x in items if normalize_bullet(x)]
-    return "\n".join([r"    \resumeItemListStart"] + [f"      \\resumeItemPlain{{{escape_latex(x)}}}" for x in bullets] + [r"    \resumeItemListEnd"]) if bullets else ""
+    head = [f"      \\item[]\\small{{\\textbf{{{escape_latex(title)}}}}}"] if title else []
+    return "\n".join([r"    \resumeItemListStart"] + head + [f"      \\resumeItemPlain{{{escape_latex(x)}}}" for x in bullets] + [r"    \resumeItemListEnd"]) if bullets else ""
 
 
 def render_education(items):
@@ -153,7 +156,7 @@ def render_education(items):
 
 def render_experience(items):
     if not items: return ""
-    rows = ["\n".join([r"  \resumeSubheading", f"    {{{escape_latex(i['company'])}}}{{{escape_latex(i['location'])}}}", f"    {{{escape_latex(i['role'])}}}{{{escape_latex(format_date_range(i['startDate'], i['endDate']))}}}", render_bullets([b['text'] for b in i['bullets']])]).strip() for i in items]
+    rows = ["\n".join([r"  \resumeSubheading", f"    {{{escape_latex(i['company'])}}}{{{escape_latex(i['location'])}}}", f"    {{{escape_latex(i['role'])}}}{{{escape_latex(format_date_range(i['startDate'], i['endDate']))}}}", render_bullets([b['text'] for b in i['bullets']]), render_bullets([b['text'] for b in i['highlight']['bullets']], i['highlight']['title']) if i.get('highlight') else ""]).strip() for i in items]
     return "\n".join([r"\section{Experience}", r"\resumeSubHeadingListStart"] + rows + [r"\resumeSubHeadingListEnd"])
 
 
@@ -173,7 +176,8 @@ def render_skills(groups, certifications):
 
 
 def render_resume_latex(resume):
-    parts = [render_header(resume["candidate"]), r"\section{Summary}", f"\\resumeSummary{{{escape_latex(resume['summary']['text'])}}}", render_education(resume["education"]), render_experience(resume["experience"]), render_projects(resume["projects"]), render_skills(resume["skills"], resume["certifications"])]
+    body = {"Skills": lambda: render_skills(resume["skills"], resume["certifications"]), "Experience": lambda: render_experience(resume["experience"]), "Projects": lambda: render_projects(resume["projects"]), "Education": lambda: render_education(resume["education"])}
+    parts = [render_header(resume["candidate"]), r"\section{Summary}", f"\\resumeSummary{{{escape_latex(resume['summary']['text'])}}}"] + [body[s]() for s in resume.get("sectionOrder") or SECTIONS]
     return "\n\n".join(x for x in parts if x).strip()
 
 
@@ -188,9 +192,11 @@ def build_canonical_latex(resume, template_path=TEMPLATE):
     template = Path(template_path).read_text(encoding="utf-8")
     assert_canonical_template(template)
     content = render_resume_latex(resume)
-    present = [s for s in ("Summary", "Education", "Experience", "Projects", "Skills") if f"\\section{{{s}}}" in content]
-    if present != sorted(present, key=("Summary", "Education", "Experience", "Projects", "Skills").index): raise ValueError("Canonical resume content has misordered sections.")
+    order = ("Summary", *(resume.get("sectionOrder") or SECTIONS))
+    present = [s for s in order if f"\\section{{{s}}}" in content]
+    if sorted(present, key=lambda s: content.index(f"\\section{{{s}}}")) != present: raise ValueError("Canonical resume content has misordered sections.")
     if "Summary" not in present or "Skills" not in present: raise ValueError("Summary and Skills sections are required.")
+    if resume.get("paper") == "a4": template = template.replace("[letterpaper,11pt]", "[a4paper,11pt]", 1)
     return template.replace(MARKER, content)
 
 
@@ -209,9 +215,12 @@ def shape_errors(data):
     def string(value, path, nonempty=False):
         if not isinstance(value, str): errors.append(f"{path}: must be a string")
         elif nonempty and not value: errors.append(f"{path}: must not be empty")
-    if not obj(data, "", ["candidate","summary","education","experience","projects","skills","certifications"], {"candidate","summary","education","experience","projects","skills","certifications"}): return errors
-    if obj(data.get("candidate"), "candidate", ["name","email","phone","location","linkedin","website"], {"name","email","phone","location","linkedin","website"}):
-        for k in ("name","email","phone","location","linkedin","website"): string(data["candidate"].get(k), f"candidate.{k}", k in ("name","email"))
+    if not obj(data, "", ["candidate","summary","education","experience","projects","skills","certifications"], {"candidate","summary","education","experience","projects","skills","certifications","sectionOrder","paper","maxPages"}): return errors
+    if data.get("maxPages", 2) not in (1, 2, 3): errors.append("maxPages: must be 1, 2 or 3")
+    if "sectionOrder" in data and (not isinstance(data["sectionOrder"], list) or sorted(map(str, data["sectionOrder"])) != sorted(SECTIONS)): errors.append(f"sectionOrder: must list each of {', '.join(SECTIONS)} once")
+    if data.get("paper", "letter") not in ("a4", "letter"): errors.append("paper: must be \"a4\" or \"letter\"")
+    if obj(data.get("candidate"), "candidate", ["name","email","phone","location","linkedin","website"], {"name","email","phone","location","linkedin","website","details"}):
+        for k in ("name","email","phone","location","linkedin","website") + (("details",) if "details" in data["candidate"] else ()): string(data["candidate"].get(k), f"candidate.{k}", k in ("name","email"))
     if obj(data.get("summary"), "summary", ["text","evidence"], {"text","evidence"}):
         string(data["summary"].get("text"), "summary.text"); ev=data["summary"].get("evidence")
         if not isinstance(ev,list) or len(ev)<1: errors.append("summary.evidence: must have at least one quote")
@@ -232,12 +241,14 @@ def shape_errors(data):
     for i,e in enumerate(array(data.get("education"),"education")):
         p=f"education[{i}]"
         if obj(e,p,["institution","qualification","location","startDate","endDate"],{"institution","qualification","location","startDate","endDate"}):
-            for k in ("institution","qualification","location","startDate","endDate"): string(e.get(k),p+"."+k)
+            for k in ("institution","qualification","location","startDate","endDate"): string(e.get(k),p+"."+k, k in ("institution","qualification"))
     for i,e in enumerate(array(data.get("experience"),"experience")):
         p=f"experience[{i}]"
-        if obj(e,p,["company","role","location","startDate","endDate","bullets"],{"company","role","location","startDate","endDate","bullets"}):
-            for k in ("company","role","location","startDate","endDate"): string(e.get(k),p+"."+k)
+        if obj(e,p,["company","role","location","startDate","endDate","bullets"],{"company","role","location","startDate","endDate","bullets","highlight"}):
+            for k in ("company","role","location","startDate","endDate"): string(e.get(k),p+"."+k, k in ("company","role"))
             bullets(e.get("bullets"),p+".bullets")
+            if "highlight" in e and obj(e["highlight"],p+".highlight",["title","bullets"],{"title","bullets"}):
+                string(e["highlight"].get("title"),p+".highlight.title",True); bullets(e["highlight"].get("bullets"),p+".highlight.bullets")
     for i,e in enumerate(array(data.get("projects"),"projects")):
         p=f"projects[{i}]"
         if obj(e,p,["name","link","bullets"],{"name","link","bullets"}):
@@ -297,6 +308,9 @@ def truth_errors(data, profile_text):
             if len(qn)<12: errors.append(f"{qp}: quote must be at least 12 characters")
             elif qn not in profile: errors.append(f"{qp}: quote is not in profile")
     for v,p in [(data["candidate"]["name"],"candidate.name"),(data["candidate"]["email"],"candidate.email"),(data["candidate"]["phone"],"candidate.phone")]: contains(v,p,p.endswith("phone"))
+    # each "Label: value" part of the details line must state a value the profile holds
+    for j, part in enumerate(x for x in str(data["candidate"].get("details", "")).split("|") if x.strip()):
+        contains(part.split(":", 1)[-1].strip(), f"candidate.details[{j}]")
     for k in ("location","linkedin","website"):
         if data["candidate"][k]: contains(re.sub(r"^https?://|^www\.|/$", "", data["candidate"][k], flags=re.I),"candidate."+k)
     evidence_quotes(data["summary"]["evidence"],"summary.evidence")
@@ -315,8 +329,8 @@ def truth_errors(data, profile_text):
         for k in ("startDate","endDate"):
             for year in re.findall(r"\b\d{4}\b",e[k]):
                 if not re.search(rf"(?<![a-z0-9]){year}(?![a-z0-9])", profile): errors.append(f"experience[{i}].{k}: year \"{year}\" must appear in profile")
-        for j,b in enumerate(e["bullets"]):
-            p=f"experience[{i}].bullets[{j}]"; evidence_quotes(b["evidence"],p+".evidence")
+        for j,b in [(f"bullets[{j}]",b) for j,b in enumerate(e["bullets"])] + [(f"highlight.bullets[{j}]",b) for j,b in enumerate(e.get("highlight",{}).get("bullets",[]))]:
+            p=f"experience[{i}].{j}"; evidence_quotes(b["evidence"],p+".evidence")
             evidence=" ".join(normalize_truth(q) for q in b["evidence"])
             number_errors(b["text"], evidence, p+".text")
     for i,pj in enumerate(data["projects"]):
@@ -482,6 +496,22 @@ def compile_pdf(tex_path, out_dir, allow_install=True):
         return destination,page_count(pdf),fill
 
 
+WEAK_OPENERS = ("worked", "helped", "assisted", "participated", "contributed", "involved", "tasked")
+
+
+def quality_warnings(data):
+    """Bullet-strength hints. Warnings, not errors: the profile may have no more to give."""
+    found = [(f"experience[{i}].bullets[{j}]", b["text"]) for i, e in enumerate(data["experience"]) for j, b in enumerate(e["bullets"])]
+    found += [(f"experience[{i}].highlight.bullets[{j}]", b["text"]) for i, e in enumerate(data["experience"]) for j, b in enumerate(e.get("highlight", {}).get("bullets", []))]
+    found += [(f"projects[{i}].bullets[{j}]", b["text"]) for i, pj in enumerate(data["projects"]) for j, b in enumerate(pj["bullets"])]
+    out = [f"{p}: opens with a weak verb (\"{t.split()[0]}\"); lead with what you built, led or changed" for p, t in found if t.split() and t.split()[0].lower() in WEAK_OPENERS]
+    out += [f"{p}: over 220 characters, likely more than two lines; cut it" for p, t in found if len(t) > 220]
+    numbered = sum(bool(re.search(r"\d", t)) for _, t in found)
+    if found and numbered / len(found) < 0.35:
+        out.append(f"only {numbered} of {len(found)} bullets carry a number; strong resumes carry one in about 40-60%. Use every result the profile records, or ask the person (see references/bullet-writing.md)")
+    return out
+
+
 def main(argv=None):
     parser=argparse.ArgumentParser(); parser.add_argument("resume_json"); parser.add_argument("--profile",required=True); parser.add_argument("--out",required=True); parser.add_argument("--no-pdf",action="store_true"); parser.add_argument("--no-install-engine",action="store_true"); args=parser.parse_args(argv)
     try: data=json.loads(Path(args.resume_json).read_text(encoding="utf-8")); profile=Path(args.profile).read_text(encoding="utf-8")
@@ -495,6 +525,7 @@ def main(argv=None):
     if problems:
         for i,p in enumerate(problems,1): print(f"{i}. {p}",file=sys.stderr)
         return 1
+    for w in quality_warnings(data): print(f"warning: {w}", file=sys.stderr)
     out=Path(args.out); out.mkdir(parents=True,exist_ok=True); tex=out/"resume.tex"
     try: tex.write_text(build_canonical_latex(data),encoding="utf-8")
     except Exception as exc: print(str(exc),file=sys.stderr); return 1
@@ -502,7 +533,8 @@ def main(argv=None):
     if not args.no_pdf:
         try: pdf,pages,fill=compile_pdf(tex,out,allow_install=not args.no_install_engine and os.environ.get("TAILORED_RESUME_NO_INSTALL") != "1")
         except RuntimeError as exc: print(str(exc),file=sys.stderr); return 1
-        if pages is not None and pages>2: print(f"resume is {pages} pages; the limit is 2",file=sys.stderr); return 1
+        limit = data.get("maxPages", 2)
+        if pages is not None and pages>limit: print(f"resume is {pages} pages; the limit is {limit}",file=sys.stderr); return 1
         if pages == 1 and fill is not None and fill < 0.85:
             print(f"warning: the page is only {round(fill * 100)}% full. If the profile has more relevant facts, use them; never pad.", file=sys.stderr)
         engine = engine_path()
