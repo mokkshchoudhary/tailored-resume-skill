@@ -215,6 +215,12 @@ class ResumeBuildTests(unittest.TestCase):
             result = run_build(data, profile=p, pdf=False)
         self.assertEqual(result.returncode, 1); self.assertIn("summary.evidence[0]", result.stderr)
 
+    def test_underfilled_page_names_single_bullet_projects(self):
+        data = json.loads(json.dumps(self.data)); data["experience"] = data["experience"][:1]; data["projects"][0]["bullets"] = data["projects"][0]["bullets"][:1]
+        result = run_build(data, pdf=True)
+        if "No PDF" in result.stderr: self.skipTest("no LaTeX engine")
+        self.assertIn(f"starting with {data['projects'][0]['name']} (one bullet only)", result.stderr)
+
     def test_fill_parser_reads_last_measurement(self):
         self.assertAlmostEqual(build_resume.parse_fill("RESUME-FILL 500.0pt 600.0pt\nRESUME-FILL 880.0pt 1000.0pt"), 0.88)
 

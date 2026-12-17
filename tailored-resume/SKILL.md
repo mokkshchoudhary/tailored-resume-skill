@@ -66,7 +66,7 @@ Read the job description, then pick what in the profile matches it. Then read `r
 - **Education:** newest first: institution, qualification, location, dates.
 - **Skills:** 3 to 5 groups (for example Languages, Frameworks, Tools, Cloud), most relevant first. Only items the profile names.
 - **Certifications:** only those in the profile.
-- **Length:** follow the country row; aim for one full page unless that row says two. Go beyond one page only when the profile has enough relevant material to fill the extra page with substance. Never more than the row's `maxPages`. Never pad, repeat a claim, or shrink fonts or margins to fit.
+- **Length:** follow the country row; aim for one full page unless that row says two. Go beyond one page only when the profile has enough relevant material to fill the extra page with substance. Never more than the row's `maxPages`. A one-page resume should fill the page (about 93% or more): empty space at the bottom means facts were left unused. Padding means repeating a claim, filler words or vague bullets; a true, relevant fact from the profile is never padding. Never shrink fonts or margins to fit.
 - **Leave out** personal data that does not belong on a resume: photo, date of birth, age, marital status, gender, religion, national ID numbers. The one exception is the Gulf details line (nationality, visa status, notice period) in `references/country-formats.md`.
 
 ### 4. Use your own judgement, then revise
@@ -76,7 +76,7 @@ The profile is the source of facts, not a script. Copying its bullets in order g
 Decide, for this job:
 
 - **Which facts earn a place.** For every candidate bullet ask: would the hiring manager for this job care? Does it prove something no other bullet proves? Drop the ones that don't, even if the profile offers them.
-- **How many bullets each project or role gets.** The profile's counts are ceilings unless it says exact. A project that matters for this job may get 3 bullets; one that is there for breadth may get 1. Never pad a project to match the others.
+- **How many bullets each project or role gets.** The profile's counts are ceilings unless it says exact. A project that matters for this job may get 3 bullets. Every project shown gets at least 2 when the page has room and the profile has 2 true facts about it; a lone bullet looks unfinished. If a project cannot earn 2 bullets, consider replacing it with one that can.
 - **The order.** Strongest result first in every role and project, judged for this job.
 - **The wording.** Combine two thin facts into one strong bullet, split an overloaded one, and use the job's words where true. Facts, numbers, names, dates and hedges stay exactly as the profile states them.
 - **Where the profile's suggestions are wrong for this job.** If its suggested projects or summary fit this job badly, pick better ones from the profile and say why in your final note.
@@ -107,7 +107,7 @@ It also prints warnings on weak bullets: a weak opening verb, a bullet too long 
 
 It lists every problem: a quote not found in the profile, a number not in its evidence, a skill or employer not in the profile, a banned phrase, a `TBD` left in, more pages than `maxPages`. Fix the content, never the checker, and run it again until it passes. It writes `resume-output/resume.tex`, and `resume-output/resume.pdf` when tectonic, pdflatex, xelatex or lualatex is installed. The script finds Tectonic by itself and, when no LaTeX engine exists, downloads Tectonic once (about 30 MB, needs internet) to `~/.tailored-resume/bin`; pass `--no-install-engine` to stop that.
 
-It also warns when a one-page resume leaves much of the page empty. Then use more of the profile's relevant facts: another bullet on a strong role, or another project. If the profile has nothing more that is relevant, leave the space. Never pad.
+It also warns when a one-page resume is under about 93% full, and names any project with a single bullet. Act on it: add the strongest unused relevant facts from the profile, first to single-bullet projects, then to the most relevant role or project. Leave space only when the profile truly has nothing more that is relevant, and say so in your final note.
 
 **If you cannot run code:** write `resume.tex` by hand, following `references/resume-format.md` exactly, then work through the checklist at the end of that file before you deliver.
 

@@ -537,8 +537,9 @@ def main(argv=None):
         except RuntimeError as exc: print(str(exc),file=sys.stderr); return 1
         limit = data.get("maxPages", 2)
         if pages is not None and pages>limit: print(f"resume is {pages} pages; the limit is {limit}",file=sys.stderr); return 1
-        if pages == 1 and fill is not None and fill < 0.85:
-            print(f"warning: the page is only {round(fill * 100)}% full. If the profile has more relevant facts, use them; never pad.", file=sys.stderr)
+        if pages == 1 and fill is not None and fill < 0.93:
+            thin = [pj["name"] for pj in data["projects"] if len(pj["bullets"]) < 2]
+            print(f"warning: the page is only {round(fill * 100)}% full. Fill it with unused relevant facts from the profile" + (f", starting with {', '.join(thin)} (one bullet only)" if thin else "") + ". Repeating a claim is padding; a true unused fact is not.", file=sys.stderr)
         engine = engine_path()
         if engine is None: print("No PDF: no LaTeX engine available. Upload resume.tex to overleaf.com (New Project > Upload Project) to get the PDF.", file=sys.stderr)
     print(json.dumps({"ok":True,"tex":str(tex),"pdf":str(pdf) if pdf else None,"pages":pages,"fill":round(fill, 2) if fill is not None else None,"engine":Path(engine).name if engine else None}))
