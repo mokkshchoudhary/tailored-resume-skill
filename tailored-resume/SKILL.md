@@ -87,6 +87,7 @@ Then review the draft once as the recruiter for this job would, before you write
 2. Find the weakest bullet on the page. Replace it with a stronger fact from the profile, or cut it.
 3. Check every bullet against `references/bullet-writing.md`: strong verb, concrete what and how, the best evidence the profile has.
 4. Check nothing claims more than the profile says.
+5. After building, look at the PDF: no line holding only one or two words, no cramped or gappy spots. Trim wording to fix them, never the template.
 
 Fix what the review finds, then go on.
 

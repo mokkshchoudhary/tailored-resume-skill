@@ -37,6 +37,8 @@ Strong verb + what was built or changed + how (the key tools) + the result.
 - Good: "Architected the RAG pipeline in FastAPI and LangChain, indexing 1,000+ insurance documents into 40,000+ searchable chunks"
 - Weak: "Worked on the chatbot backend using Python"
 
+Never leave a bullet's last line holding only one or two words: it wastes a full line and makes the page look gappy. Trim the bullet until it fits on fewer lines. Do the same for the summary.
+
 Open with built, led, architected, designed, cut, raised, shipped, migrated, automated. Avoid worked on, helped, assisted, participated, contributed to, involved in.
 
 ## When the profile has no numbers

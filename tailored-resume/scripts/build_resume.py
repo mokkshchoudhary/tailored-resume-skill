@@ -142,10 +142,12 @@ def render_header(candidate):
     return "\n".join([r"\begin{tabular*}{\textwidth}{l@{\extracolsep{\fill}}r}"] + rows + [r"\end{tabular*}"] + ([f"\\par\\vspace{{2pt}}{{\\small {escape_latex(details)}}}"] if details else []))
 
 
-def render_bullets(items, title=""):
-    bullets = [normalize_bullet(x) for x in items if normalize_bullet(x)]
-    head = [f"      \\item[]\\small{{\\textbf{{{escape_latex(title)}}}}}"] if title else []
-    return "\n".join([r"    \resumeItemListStart"] + head + [f"      \\resumeItemPlain{{{escape_latex(x)}}}" for x in bullets] + [r"    \resumeItemListEnd"]) if bullets else ""
+def render_bullets(items, highlight=None):
+    lines = [f"      \\resumeItemPlain{{{escape_latex(x)}}}" for x in map(normalize_bullet, items) if x]
+    if highlight:  # flagship block sits in the role's own list, so no extra list gap above its title
+        lines.append(f"      \\vspace{{4pt}}\\item[]\\small{{\\textbf{{{escape_latex(highlight['title'])}}}}}")
+        lines += [f"      \\resumeItemPlain{{{escape_latex(x)}}}" for x in (normalize_bullet(b['text']) for b in highlight['bullets']) if x]
+    return "\n".join([r"    \resumeItemListStart"] + lines + [r"    \resumeItemListEnd"]) if lines else ""
 
 
 def render_education(items):
@@ -156,7 +158,7 @@ def render_education(items):
 
 def render_experience(items):
     if not items: return ""
-    rows = ["\n".join([r"  \resumeSubheading", f"    {{{escape_latex(i['company'])}}}{{{escape_latex(i['location'])}}}", f"    {{{escape_latex(i['role'])}}}{{{escape_latex(format_date_range(i['startDate'], i['endDate']))}}}", render_bullets([b['text'] for b in i['bullets']]), render_bullets([b['text'] for b in i['highlight']['bullets']], i['highlight']['title']) if i.get('highlight') else ""]).strip() for i in items]
+    rows = ["\n".join([r"  \resumeSubheading", f"    {{{escape_latex(i['company'])}}}{{{escape_latex(i['location'])}}}", f"    {{{escape_latex(i['role'])}}}{{{escape_latex(format_date_range(i['startDate'], i['endDate']))}}}", render_bullets([b['text'] for b in i['bullets']], i.get('highlight'))]).strip() for i in items]
     return "\n".join([r"\section{Experience}", r"\resumeSubHeadingListStart"] + rows + [r"\resumeSubHeadingListEnd"])
 
 
